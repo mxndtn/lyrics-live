@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lyrics Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #222;
+    --accent: #c8f135;
+    --accent-dim: #8aaa1e;
+    --text: #f0f0f0;
+    --muted: #555;
+    --danger: #ff4d4d;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .controls {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  #mic-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 24px;
+    border-radius: 12px;
+    border: 1.5px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  #mic-btn:hover { background: rgba(200, 241, 53, 0.08); }
+
+  #mic-btn.active {
+    background: var(--accent);
+    color: #0a0a0a;
+    border-color: var(--accent);
+  }
+
+  #mic-btn.active .dot { background: #0a0a0a; animation: blink 0.8s infinite; }
+
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  select {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  #clear-btn {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  #clear-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+  .lyrics-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    min-height: 320px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scroll-behavior: smooth;
+  }
+
+  .lyrics-box::-webkit-scrollbar { width: 4px; }
+  .lyrics-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .placeholder {
+    margin: auto;
+    text-align: center;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1.8;
+  }
+
+  .line {
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--text);
+    animation: slideup 0.25s ease;
+  }
+
+  .line.interim {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  @keyframes slideup {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .status {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  .status span { color: var(--accent); }
+
+  .hint {
+    background: #1a1a00;
+    border: 1px solid #3a3a00;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    color: #aaaa44;
+    line-height: 1.6;
+  }
+
+  .hint b { color: var(--accent); }
+
+  .no-support {
+    background: #1a0000;
+    border: 1px solid var(--danger);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.9rem;
+    color: #ff8888;
+    display: none;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LYRICS LIVE</h1>
+  <p>// transcription en temps réel //</p>
+</header>
+
+<div class="container">
+
+  <div class="no-support" id="no-support">
+    ⚠ Ton navigateur ne supporte pas la reconnaissance vocale.<br>
+    Utilise <b>Chrome</b> ou <b>Edge</b>.
+  </div>
+
+  <div class="hint">
+    <b>Comment ça marche :</b><br>
+    1. Lance ta musique sur Spotify / YouTube<br>
+    2. Appuie sur START et accepte l'accès micro<br>
+    3. Les paroles s'écrivent automatiquement
+  </div>
+
+  <div class="controls">
+    <button id="mic-btn" onclick="toggleListen()">
+      <span class="dot"></span>
+      <span id="mic-label">START</span>
+    </button>
+    <select id="lang-sel" onchange="changeLang(this.value)">
+      <option value="fr-FR">🇫🇷 Français</option>
+      <option value="en-US">🇺🇸 English</option>
+      <option value="es-ES">🇪🇸 Español</option>
+      <option value="pt-BR">🇧🇷 Português</option>
+      <option value="de-DE">🇩🇪 Deutsch</option>
+      <option value="it-IT">🇮🇹 Italiano</option>
+    </select>
+    <button id="clear-btn" onclick="clearLyrics()">CLR</button>
+  </div>
+
+  <div class="lyrics-box" id="lyrics-box">
+    <div class="placeholder" id="placeholder">
+      appuie sur START<br>et joue ta musique...
+    </div>
+  </div>
+
+  <div class="status" id="status-txt">EN ATTENTE</div>
+
+</div>
+
+<script>
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('no-support').style.display = 'block';
+    document.getElementById('mic-btn').disabled = true;
+  }
+
+  let recognition = null;
+  let listening = false;
+  let lines = [];
+  let currentLang = 'fr-FR';
+
+  function setupRecognition() {
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = currentLang;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) {
+          lines.push(t.trim());
+          renderLines();
+        } else {
+          interim = t;
+        }
+      }
+      renderInterim(interim);
+    };
+
+    recognition.onend = () => { if (listening) recognition.start(); };
+    recognition.onerror = (e) => {
+      if (e.error === 'no-speech') return;
+      setStatus('ERREUR : ' + e.error.toUpperCase());
+    };
+  }
+
+  function renderLines() {
+    const box = document.getElementById('lyrics-box');
+    const ph = document.getElementById('placeholder');
+    if (ph) ph.remove();
+    box.querySelectorAll('.line').forEach(el => el.remove());
+    lines.slice(-30).forEach(l => {
+      const div = document.createElement('div');
+      div.className = 'line';
+      div.textContent = l;
+      box.appendChild(div);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderInterim(text) {
+    const box = document.getElementById('lyrics-box');
+    let el = box.querySelector('.interim');
+    if (!text) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'line interim'; box.appendChild(el); }
+    el.textContent = text + '...';
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function toggleListen() {
+    if (!SpeechRecognition) return;
+    if (!listening) {
+      listening = true;
+      setupRecognition();
+      recognition.start();
+      document.getElementById('mic-btn').classList.add('active');
+      document.getElementById('mic-label').textContent = 'STOP';
+      setStatus('<span>● EN ÉCOUTE</span>');
+    } else {
+      listening = false;
+      recognition.stop();
+      document.getElementById('mic-btn').classList.remove('active');
+      document.getElementById('mic-label').textContent = 'START';
+      setStatus('ARRÊTÉ');
+    }
+  }
+
+  function changeLang(lang) {
+    currentLang = lang;
+    if (listening) { recognition.stop(); setupRecognition(); recognition.start(); }
+  }
+
+  function clearLyrics() {
+    lines = [];
+    const box = document.getElementById('lyrics-box');
+    box.innerHTML = '<div class="placeholder" id="placeholder">appuie sur START<br>et joue ta musique...</div>';
+  }
+
+  function setStatus(html) {
+    document.getElementById('status-txt').innerHTML = html;
+  }
+</script>
+</body>
+</html>
